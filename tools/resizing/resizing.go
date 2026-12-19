@@ -14,24 +14,38 @@ func init() {
 	const sizingStep = 20
 
 	var buffer image.Image
-	var originalW, originalH float64
-	apply := func(amount float64) func(image.Image) image.Image {
+	var originalW, originalH int
+	apply := func(amount int) func(image.Image) image.Image {
 		return func(img image.Image) image.Image {
+			if img == nil {
+				return nil
+			}
 			if buffer == nil {
 				buffer = img
-				originalW = float64(img.Bounds().Dx())
-				originalH = float64(img.Bounds().Dy())
+				originalW = img.Bounds().Dx()
+				originalH = img.Bounds().Dy()
+			}
+			if originalW <= 0 || originalH <= 0 {
+				return nil
 			}
 
-			iW := float64(img.Bounds().Dx())
-			iH := float64(img.Bounds().Dy())
-
-			if iW < originalW*2.5 || iW > originalW*0.25 {
-				iW += amount
-				iH = originalH * (iW / originalW)
+			iW := img.Bounds().Dx()
+			nextW := iW + amount
+			minW := originalW / 4
+			maxW := (originalW * 5) / 2
+			if nextW < minW {
+				nextW = minW
+			}
+			if nextW > maxW {
+				nextW = maxW
+			}
+			if nextW == iW {
+				return nil
 			}
 
-			return Apply(buffer, int(iW), int(iH))
+			nextH := originalH * nextW / originalW
+
+			return Apply(buffer, nextW, nextH)
 		}
 	}
 	handlers := map[rune]func(image.Image) image.Image{
