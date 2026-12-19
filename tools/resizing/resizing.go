@@ -13,14 +13,14 @@ func init() {
 
 	const sizingStep = 20
 
-	var buffer image.Image
+	var buffer, lastImage image.Image
 	var originalW, originalH int
 	apply := func(amount int) func(image.Image) image.Image {
 		return func(img image.Image) image.Image {
 			if img == nil {
 				return nil
 			}
-			if buffer == nil {
+			if buffer == nil || lastImage != img {
 				buffer = img
 				originalW = img.Bounds().Dx()
 				originalH = img.Bounds().Dy()
@@ -45,7 +45,8 @@ func init() {
 
 			nextH := originalH * nextW / originalW
 
-			return Apply(buffer, nextW, nextH)
+			lastImage = Apply(buffer, nextW, nextH)
+			return lastImage
 		}
 	}
 	handlers := map[rune]func(image.Image) image.Image{
