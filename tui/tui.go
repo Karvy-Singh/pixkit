@@ -22,6 +22,9 @@ func Run(args []string) error {
 		ir.outputPath = args[2]
 	}
 
+	// Clear any stale Kitty graphics from previous runs.
+	ir.clearKittyImageAt(1, 1)
+
 	// initial layout & draw
 	ir.Resize()
 	ir.Draw()
@@ -29,6 +32,9 @@ func Run(args []string) error {
 	ir.totalUndoStates = 0
 
 	ir.eventLoop()
+
+	// Remove Kitty graphics on exit to avoid stale artifacts.
+	ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
 
 	return nil
 }
