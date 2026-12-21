@@ -15,6 +15,7 @@ import (
 	_ "github.com/Karvy-Singh/pixkit/tools/crop"
 	_ "github.com/Karvy-Singh/pixkit/tools/filters"
 	_ "github.com/Karvy-Singh/pixkit/tools/grayscale"
+	_ "github.com/Karvy-Singh/pixkit/tools/resizing"
 	_ "github.com/Karvy-Singh/pixkit/tools/saturation"
 	_ "github.com/Karvy-Singh/pixkit/tools/transform"
 	"github.com/disintegration/imaging"
