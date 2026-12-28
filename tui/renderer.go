@@ -12,6 +12,7 @@ import (
 
 	"github.com/Karvy-Singh/pixkit/tools"
 	_ "github.com/Karvy-Singh/pixkit/tools/brightness"
+	_ "github.com/Karvy-Singh/pixkit/tools/contrast"
 	_ "github.com/Karvy-Singh/pixkit/tools/crop"
 	_ "github.com/Karvy-Singh/pixkit/tools/filters"
 	_ "github.com/Karvy-Singh/pixkit/tools/grayscale"
