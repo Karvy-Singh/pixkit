@@ -29,7 +29,6 @@ func Run(args []string) error {
 	ir.Resize()
 	ir.Draw()
 	screen.Show()
-	ir.totalUndoStates = 0
 
 	ir.eventLoop()
 

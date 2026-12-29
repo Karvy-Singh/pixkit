@@ -37,7 +37,6 @@ type ImageRenderer struct {
 	imgEncoded                 string
 	undoState                  []image.Image
 	redoState                  []image.Image
-	totalUndoStates            int
 	screen                     tcell.Screen
 	termWidth, termHeight      int
 	usableWidth                int

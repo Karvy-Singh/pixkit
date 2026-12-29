@@ -9,23 +9,6 @@ import (
 	"github.com/gdamore/tcell/v2"
 )
 
-func (ir *ImageRenderer) applyImage(newpic image.Image) {
-	if newpic == nil || newpic == ir.img {
-		return
-	}
-	ir.undoState = append(ir.undoState, ir.img)
-	ir.redoState = nil
-	if err := ir.TransitionTo(newpic); err != nil {
-		ir.undoState = ir.undoState[:len(ir.undoState)-1]
-		return
-	}
-	ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-	ir.img = newpic
-	ir.totalUndoStates++
-	ir.Resize()
-	ir.Draw()
-}
-
 func (ir *ImageRenderer) redrawOverlay() {
 	ir.screen.Clear()
 	LayoutWidgets(ir.screen)
@@ -135,38 +118,10 @@ func (ir *ImageRenderer) handleEvent(event tcell.Event) bool {
 			}
 		}
 		if ev.Key() == tcell.KeyCtrlZ {
-			if len(ir.undoState) == 0 {
-				return false
-			}
-			ir.redoState = append(ir.redoState, ir.img)
-			previous := ir.undoState[len(ir.undoState)-1]
-			ir.undoState = ir.undoState[:len(ir.undoState)-1]
-			if err := ir.TransitionTo(previous); err != nil {
-				return false
-			}
-			ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-			ir.img = previous
-			ir.totalUndoStates--
-			ir.Resize()
-			ir.Draw()
-			ir.screen.Show()
+			ir.moveHistory(&ir.undoState, &ir.redoState)
 		}
 		if ev.Key() == tcell.KeyCtrlY {
-			if len(ir.redoState) == 0 {
-				return false
-			}
-			ir.undoState = append(ir.undoState, ir.img)
-			next := ir.redoState[len(ir.redoState)-1]
-			ir.redoState = ir.redoState[:len(ir.redoState)-1]
-			if err := ir.TransitionTo(next); err != nil {
-				return false
-			}
-			ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-			ir.img = next
-			ir.totalUndoStates++
-			ir.Resize()
-			ir.Draw()
-			ir.screen.Show()
+			ir.moveHistory(&ir.redoState, &ir.undoState)
 		}
 	}
 	return false
