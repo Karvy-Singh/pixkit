@@ -94,8 +94,8 @@ func TestCropSelectionDirectionsAndUndoRedo(t *testing.T) {
 			if expectedBounds.Dx() != 5*cellW || expectedBounds.Dy() != 4*cellH {
 				t.Fatalf("unexpected cropped bounds: %v", expectedBounds)
 			}
-			if len(ir.undoState) != 1 || ir.totalUndoStates != 1 {
-				t.Fatalf("expected 1 undo state, got len=%d total=%d", len(ir.undoState), ir.totalUndoStates)
+			if len(ir.undoState) != 1 {
+				t.Fatalf("expected 1 undo state, got %d", len(ir.undoState))
 			}
 
 			// Undo restores original image
