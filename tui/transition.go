@@ -8,6 +8,10 @@ import (
 )
 
 func (ir *ImageRenderer) TransitionTo(img image.Image) error {
+	// A terminal reduced to the status row has no room for transition frames.
+	if ir.cellsW == 0 || ir.cellsH == 0 {
+		return ir.Encoder(img)
+	}
 	// A quarter turn (including undo/redo) leaves the old corners visible
 	// if we crossfade inside the previous rectangle.
 	before, after := ir.img.Bounds().Size(), img.Bounds().Size()

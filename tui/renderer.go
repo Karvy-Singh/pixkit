@@ -34,6 +34,7 @@ type ImageRenderer struct {
 	format                     string
 	inputPath                  string
 	outputPath                 string
+	saveMessage                string
 	imgEncoded                 string
 	undoState                  []image.Image
 	redoState                  []image.Image
@@ -91,17 +92,24 @@ func (ir *ImageRenderer) NewImageRenderer(path string) error {
 	return nil
 }
 
-func (ir *ImageRenderer) Save() error {
-	path := ir.outputPath
-	if path == "" {
-		path = ir.inputPath
+func (ir *ImageRenderer) savePath() string {
+	if ir.outputPath != "" {
+		return ir.outputPath
 	}
-	return imaging.Save(ir.img, path)
+	return ir.inputPath
+}
+
+func (ir *ImageRenderer) Save() error {
+	return imaging.Save(ir.img, ir.savePath())
 }
 
 // drawKittyImageFit streams the image to kitty, scaling to cellsX×cellsY if scaleDown.
 func (ir *ImageRenderer) drawKittyImageFit(row, col, cellsX, cellsY int, scaleDown bool) error {
-	fmt.Fprintf(os.Stdout, "\x1b[%d;%dH", row, col)
+	if cellsX <= 0 || cellsY <= 0 {
+		return nil
+	}
+	// tcell coordinates start at zero, ANSI cursor positions start at one.
+	fmt.Fprintf(os.Stdout, "\x1b[%d;%dH", row+1, col+1)
 
 	data := ir.imgEncoded
 	const chunkSize = 4096
@@ -129,15 +137,17 @@ func (ir *ImageRenderer) drawKittyImageFit(row, col, cellsX, cellsY int, scaleDo
 }
 
 func (ir *ImageRenderer) clearKittyImageAt(row, col int) {
-	fmt.Fprintf(os.Stdout, "\x1b[%d;%dH", row, col)
+	fmt.Fprintf(os.Stdout, "\x1b[%d;%dH", row+1, col+1)
 	fmt.Fprintf(os.Stdout, "\x1b_Ga=d,d=c\x1b\\")
 }
 
 func (ir *ImageRenderer) Resize() {
 	ir.termWidth, ir.termHeight = ir.screen.Size()
 	ir.usableWidth = ir.termWidth - 13
-	if ir.usableWidth < 1 {
-		ir.usableWidth = 1
+	usableHeight := ir.termHeight - 1 // reserve the bottom row for the status
+	if ir.usableWidth < 1 || usableHeight < 1 {
+		ir.cellsW, ir.cellsH = 0, 0
+		return
 	}
 
 	iw := ir.img.Bounds().Dx()
@@ -146,9 +156,9 @@ func (ir *ImageRenderer) Resize() {
 	nativeCellsW := iw / cellW
 	nativeCellsH := ih / cellH
 
-	if nativeCellsW > ir.usableWidth || nativeCellsH > ir.termHeight {
+	if iw > ir.usableWidth*cellW || ih > usableHeight*cellH {
 		wRatio := float64(ir.usableWidth*cellW) / float64(iw)
-		hRatio := float64(ir.termHeight*cellH) / float64(ih)
+		hRatio := float64(usableHeight*cellH) / float64(ih)
 		scale := math.Min(wRatio, hRatio)
 		if scale <= 0 {
 			scale = 1
@@ -169,7 +179,7 @@ func (ir *ImageRenderer) Resize() {
 	}
 
 	ir.offsetXCells = 13 + (ir.usableWidth-ir.cellsW)/2
-	ir.offsetYCells = 1 + (ir.termHeight-ir.cellsH)/2
+	ir.offsetYCells = (usableHeight - ir.cellsH) / 2
 }
 
 func (ir *ImageRenderer) MapToImage(xCell, yCell int) (int, int) {
@@ -280,4 +290,5 @@ func (ir *ImageRenderer) Draw() {
 		log.Printf("kitty draw error: %v", err)
 	}
 	ir.drawSelectionOutline()
+	ir.drawStatus("")
 }

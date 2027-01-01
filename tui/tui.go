@@ -23,7 +23,7 @@ func Run(args []string) error {
 	}
 
 	// Clear any stale Kitty graphics from previous runs.
-	ir.clearKittyImageAt(1, 1)
+	ir.clearKittyImageAt(0, 0)
 
 	// initial layout & draw
 	ir.Resize()
