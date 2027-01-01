@@ -19,9 +19,14 @@ func (ir *ImageRenderer) applyImage(newpic image.Image) {
 		ir.undoState = ir.undoState[:len(ir.undoState)-1]
 		return
 	}
-	ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-	ir.img = newpic
 	ir.totalUndoStates++
+	ir.setImage(newpic)
+}
+
+func (ir *ImageRenderer) setImage(img image.Image) {
+	ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
+	ir.img = img
+	ir.saveMessage = ""
 	ir.Resize()
 	ir.Draw()
 }
@@ -106,23 +111,13 @@ func (ir *ImageRenderer) handleEvent(event tcell.Event) bool {
 			ir.crosshairCell = image.Pt(x, y)
 			ir.redrawOverlay()
 		}
-		w, h := ir.termWidth, ir.termHeight-1
-		style := tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack)
-		for col := 0; col < w; col++ {
-			ir.screen.SetContent(col, h, ' ', nil, style)
-		}
 		var msg string
 		if ix >= 0 && iy >= 0 {
 			msg = fmt.Sprintf("Pointer over image: (%d, %d)", ix, iy)
 		} else {
 			msg = fmt.Sprintf("Pointer outside image: (%d, %d)", x, y)
 		}
-		for i, r := range msg {
-			if i >= w {
-				break
-			}
-			ir.screen.SetContent(i, h, r, nil, style)
-		}
+		ir.drawStatus(msg)
 		ir.screen.Show()
 
 	case *tcell.EventKey:
@@ -131,8 +126,12 @@ func (ir *ImageRenderer) handleEvent(event tcell.Event) bool {
 		}
 		if ev.Key() == tcell.KeyCtrlS {
 			if err := ir.Save(); err != nil {
-				return false
+				ir.saveMessage = "Save failed"
+			} else {
+				ir.saveMessage = "Saved"
 			}
+			ir.drawStatus("")
+			ir.screen.Show()
 		}
 		if ev.Key() == tcell.KeyCtrlZ {
 			if len(ir.undoState) == 0 {
@@ -144,11 +143,8 @@ func (ir *ImageRenderer) handleEvent(event tcell.Event) bool {
 			if err := ir.TransitionTo(previous); err != nil {
 				return false
 			}
-			ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-			ir.img = previous
 			ir.totalUndoStates--
-			ir.Resize()
-			ir.Draw()
+			ir.setImage(previous)
 			ir.screen.Show()
 		}
 		if ev.Key() == tcell.KeyCtrlY {
@@ -161,11 +157,8 @@ func (ir *ImageRenderer) handleEvent(event tcell.Event) bool {
 			if err := ir.TransitionTo(next); err != nil {
 				return false
 			}
-			ir.clearKittyImageAt(ir.offsetYCells, ir.offsetXCells)
-			ir.img = next
 			ir.totalUndoStates++
-			ir.Resize()
-			ir.Draw()
+			ir.setImage(next)
 			ir.screen.Show()
 		}
 	}
